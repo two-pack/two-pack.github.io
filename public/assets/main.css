@@ -173,7 +173,7 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
 .post-month { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; line-height: 1.2; }
 .post-day { font-size: 28px; font-weight: 900; line-height: 1.1; }
 .post-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.post-card-title { font: 600 18px/1.55 var(--serif); }
+.post-card-title { font: 600 18px/1.55 var(--serif); overflow-wrap: anywhere; }
 .post-external {
   padding: 1px 8px;
   border: 1px solid #5a5a5a;
@@ -198,7 +198,7 @@ img { max-width: 100%; height: auto; vertical-align: middle; }
   letter-spacing: 3px;
   text-transform: uppercase;
 }
-.post-title { margin: 0; font: 900 32px/1.45 var(--serif); text-shadow: 2px 2px 0 #000; }
+.post-title { margin: 0; font: 900 32px/1.45 var(--serif); text-shadow: 2px 2px 0 #000; overflow-wrap: anywhere; }
 
 .post-content { max-width: 40em; margin: 0 auto; font-size: 17px; line-height: 1.9; overflow-wrap: anywhere; }
 .post-content h1, .post-content h2 {
