@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Step by Step</title><id>https://two-pack.github.io/feed.xml</id><link href="https://two-pack.github.io/feed.xml" rel="self" /><link href="https://two-pack.github.io/" /><updated>2026-11-08T00:00:00+00:00</updated><author><name>two-pack</name></author><entry><title>Running e2e 0.23 agent steps through Claude Code over ACP</title><id>https://two-pack.github.io/2026/11/08/e2e-claude-code-acp-subscription</id><link href="https://two-pack.github.io/2026/11/08/e2e-claude-code-acp-subscription.html" /><published>2026-11-08T00:00:00+00:00</published><updated>2026-11-08T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2026/11/08/e2e-claude-code-acp-subscription.html">    &lt;blockquote&gt;
+  &lt;p&gt;日本語版はこちらをご覧ください: &lt;a href="https://qiita.com/two_pack/items/71b27f8d66c78bebe56d"&gt;e2e 0.23でエージェントステップをACP経由でClaude Codeに実行させる&lt;/a&gt;&lt;/p&gt;
+
+  &lt;p&gt;(A Japanese version of this article is available on Qiita at the link above.)&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;blockquote&gt;
+  &lt;p&gt;I wrote this article together with Claude Code. Everything here was checked as of November 8, 2026.&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;p&gt;&lt;a href="https://github.com/tester-army/e2e"&gt;e2e&lt;/a&gt; is an E2E testing tool that lets an agent operate and check your screen. &lt;code class="language-plaintext highlighter-rouge"&gt;agent.act&lt;/code&gt; performs an action written in natural language, and &lt;code class="language-plaintext highlighter-rouge"&gt;agent.assert&lt;/code&gt; checks the state of the screen. I call these two “agent steps” below.&lt;/p&gt;
+
+&lt;p&gt;e2e 0.23 (released on November 5, 2026) can now run agent steps through Claude Code, using your own Claude login. e2e talks to Claude Code over ACP. I gave it a try.&lt;/p&gt;
+
+&lt;blockquote&gt;
+  &lt;p&gt;&lt;strong&gt;Note on terms of use&lt;/strong&gt;&lt;/p&gt;
+
+  &lt;p&gt;This article follows the procedure described on &lt;a href="https://e2e.com/docs/subscriptions#use-your-coding-agent"&gt;the e2e site&lt;/a&gt; and reports what happened. Anthropic’s &lt;a href="https://code.claude.com/docs/en/legal-and-compliance"&gt;Legal and compliance&lt;/a&gt; page says that third-party developers may not build claude.ai login into their own apps, or send requests on a user’s behalf with their subscription credentials. It also says that this does not stop users from signing in to an unmodified Claude Code with their own subscription. Please read the terms yourself and use the feature in compliance with them.&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;p&gt;The repository I used for the trial is public:&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://github.com/two-pack/e2e-0.23-trial"&gt;https://github.com/two-pack/e2e-0.23-trial&lt;/a&gt;&lt;/p&gt;
+
+&lt;h2 id="what-is-acp"&gt;What is ACP?&lt;/h2&gt;
+
+&lt;p&gt;ACP stands for Agent Client Protocol, a common protocol for communication between a client such as an editor and a coding agent. The specification is published at &lt;a href="https://agentclientprotocol.com"&gt;agentclientprotocol.com&lt;/a&gt;. Here, e2e acts as the ACP client and drives Claude Code through an adapter.&lt;/p&gt;
+
+&lt;p&gt;The adapter, &lt;code class="language-plaintext highlighter-rouge"&gt;@agentclientprotocol/claude-agent-acp&lt;/code&gt;, is published by Zed Industries. It runs on Anthropic’s official Claude Agent SDK, and e2e’s documentation also introduces it as &lt;a href="https://e2e.com/docs/subscriptions#use-your-coding-agent"&gt;Zed’s adapter&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;According to the &lt;a href="https://e2e.com/blog/e2e-0-23"&gt;release post&lt;/a&gt;, e2e can also drive Codex with &lt;code class="language-plaintext highlighter-rouge"&gt;codex()&lt;/code&gt; and any other ACP agent with &lt;code class="language-plaintext highlighter-rouge"&gt;acp({ command, args })&lt;/code&gt;. In this article I only try Claude Code.&lt;/p&gt;
+
+&lt;h2 id="environment"&gt;Environment&lt;/h2&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;Windows 11&lt;/li&gt;
+  &lt;li&gt;WSL2 (Ubuntu 24.04 LTS)&lt;/li&gt;
+  &lt;li&gt;Node.js 24.22.2&lt;/li&gt;
+  &lt;li&gt;e2e 0.23.0&lt;/li&gt;
+  &lt;li&gt;@e2e-dev/acp 0.1.1&lt;/li&gt;
+  &lt;li&gt;@agentclientprotocol/claude-agent-acp 0.101.0&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;The Claude Code that the adapter ran was version 2.1.318, which is bundled with the Agent SDK the adapter uses.&lt;/p&gt;
+
+&lt;h2 id="setup"&gt;Setup&lt;/h2&gt;
+
+&lt;p&gt;First, install two packages. The first handles ACP on the e2e side, and the second is the adapter for Claude Code.&lt;/p&gt;
+
+&lt;div class="language-plaintext highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;npm install -D @e2e-dev/acp @agentclientprotocol/claude-agent-acp
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;In &lt;code class="language-plaintext highlighter-rouge"&gt;e2e.config.ts&lt;/code&gt;, add the &lt;code class="language-plaintext highlighter-rouge"&gt;claudeCode&lt;/code&gt; import and one &lt;code class="language-plaintext highlighter-rouge"&gt;agents&lt;/code&gt; line.&lt;/p&gt;
+
+&lt;div class="language-ts highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;&lt;span class="k"&gt;import&lt;/span&gt; &lt;span class="kd"&gt;type&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;E2EConfig&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;from&lt;/span&gt; &lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;e2e&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="k"&gt;import&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;claudeCode&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;from&lt;/span&gt; &lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;@e2e-dev/acp&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="k"&gt;export&lt;/span&gt; &lt;span class="k"&gt;default&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="c1"&gt;// targets omitted&lt;/span&gt;
+  &lt;span class="na"&gt;agents&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="na"&gt;default&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="na"&gt;executor&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nx"&gt;claudeCode&lt;/span&gt;&lt;span class="p"&gt;({&lt;/span&gt; &lt;span class="na"&gt;model&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;sonnet&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt; &lt;span class="p"&gt;})&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="p"&gt;},&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="nx"&gt;satisfies&lt;/span&gt; &lt;span class="nx"&gt;E2EConfig&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;The app under test is the todo app in the &lt;code class="language-plaintext highlighter-rouge"&gt;app/&lt;/code&gt; directory of the repository. I configured &lt;code class="language-plaintext highlighter-rouge"&gt;targets&lt;/code&gt; so that e2e starts it with &lt;code class="language-plaintext highlighter-rouge"&gt;node app/server.js&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;For authentication, either sign in with &lt;code class="language-plaintext highlighter-rouge"&gt;claude&lt;/code&gt; or set the environment variable &lt;code class="language-plaintext highlighter-rouge"&gt;ANTHROPIC_API_KEY&lt;/code&gt;, as &lt;a href="https://e2e.com/docs/subscriptions#use-your-coding-agent"&gt;the e2e documentation&lt;/a&gt; says. I only signed in with &lt;code class="language-plaintext highlighter-rouge"&gt;claude&lt;/code&gt; and did not set &lt;code class="language-plaintext highlighter-rouge"&gt;ANTHROPIC_API_KEY&lt;/code&gt;. If you are not signed in, e2e stops with “the agent is not signed in”.&lt;/p&gt;
+
+&lt;h3 id="tools-claude-code-can-use"&gt;Tools Claude Code can use&lt;/h3&gt;
+
+&lt;p&gt;e2e does not let Claude Code use its own tools. Tools such as Bash and file read/write are disabled, and your local user settings, project settings, and other MCP servers are not loaded. The only tools available are the step tools that e2e provides. They include tools for inspecting and operating the screen, and &lt;code class="language-plaintext highlighter-rouge"&gt;complete_step&lt;/code&gt;, which returns the result of the step.&lt;/p&gt;
+
+&lt;p&gt;The reason is that if Claude Code operated with its own tools, e2e could not record those operations, and so could not replay them later. The explanation is in &lt;a href="https://e2e.com/docs/subscriptions#what-the-agent-can-use"&gt;What the agent can use&lt;/a&gt; in the documentation. If Claude Code runs one of its own tools without permission, that step fails with &lt;code class="language-plaintext highlighter-rouge"&gt;POLICY_DENIED&lt;/code&gt;.&lt;/p&gt;
+
+&lt;h2 id="checking-that-it-works"&gt;Checking that it works&lt;/h2&gt;
+
+&lt;p&gt;&lt;code class="language-plaintext highlighter-rouge"&gt;npx e2e doctor --check-model&lt;/code&gt; is a command that diagnoses the e2e environment. It checked Node.js, the config file, and the browser, but the model line was shown as &lt;code class="language-plaintext highlighter-rouge"&gt;?&lt;/code&gt;.&lt;/p&gt;
+
+&lt;div class="language-plaintext highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;? model: [default] executor "claude-code" brings its own agent, which doctor does not check
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;Claude Code calls the model with its own login and does not use e2e’s model settings, so &lt;code class="language-plaintext highlighter-rouge"&gt;doctor&lt;/code&gt; does not check this line. To find out whether the login works, I ran a single agent step: a test with only &lt;code class="language-plaintext highlighter-rouge"&gt;agent.assert&lt;/code&gt;.&lt;/p&gt;
+
+&lt;div class="language-ts highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;&lt;span class="k"&gt;import&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nx"&gt;test&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;from&lt;/span&gt; &lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;@e2e-dev/web&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="nx"&gt;test&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;agent sees the todo form&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="k"&gt;async&lt;/span&gt; &lt;span class="p"&gt;({&lt;/span&gt; &lt;span class="nx"&gt;app&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nx"&gt;agent&lt;/span&gt; &lt;span class="p"&gt;})&lt;/span&gt; &lt;span class="o"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="nx"&gt;app&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;open&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;/&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+  &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="nx"&gt;agent&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;assert&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;a todo form with a "New todo" input and an Add button is shown&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;});&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;Here is an excerpt of the output.&lt;/p&gt;
+
+&lt;div class="language-plaintext highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;✓ agent sees the todo form &amp;gt; agent.assert "a todo form with a "New todo" input and an Add button is shown" 5.35s · 1 model call
+AI  24.7k tokens · 84% cached · $0.0200 · 1 model calls · @agentclientprotocol/claude-agent-acp/sonnet
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;The last line shows the adapter and the model. The model was called once, and the step passed.&lt;/p&gt;
+
+&lt;h2 id="replaying-act"&gt;Replaying act&lt;/h2&gt;
+
+&lt;p&gt;e2e records the actions of &lt;code class="language-plaintext highlighter-rouge"&gt;agent.act&lt;/code&gt; and &lt;a href="https://e2e.com/docs/cache"&gt;replays them from the recording&lt;/a&gt; on the next run. I checked whether this works the same way over ACP, with a test that puts an &lt;code class="language-plaintext highlighter-rouge"&gt;agent.assert&lt;/code&gt; after an &lt;code class="language-plaintext highlighter-rouge"&gt;agent.act&lt;/code&gt;. When the &lt;code class="language-plaintext highlighter-rouge"&gt;agent.assert&lt;/code&gt; passes, the recording of the &lt;code class="language-plaintext highlighter-rouge"&gt;act&lt;/code&gt; is saved.&lt;/p&gt;
+
+&lt;div class="language-ts highlighter-rouge"&gt;&lt;div class="highlight"&gt;&lt;pre class="highlight"&gt;&lt;code&gt;&lt;span class="nx"&gt;test&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;adds a todo&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="k"&gt;async&lt;/span&gt; &lt;span class="p"&gt;({&lt;/span&gt; &lt;span class="nx"&gt;app&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nx"&gt;agent&lt;/span&gt; &lt;span class="p"&gt;})&lt;/span&gt; &lt;span class="o"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="nx"&gt;app&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;open&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;/&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+  &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="nx"&gt;agent&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;act&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;add a todo named {title}&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="na"&gt;params&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="na"&gt;title&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;Buy milk&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="p"&gt;});&lt;/span&gt;
+  &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="nx"&gt;agent&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nx"&gt;assert&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="s1"&gt;"Buy milk" is listed and the count shows "1 todo"&lt;/span&gt;&lt;span class="dl"&gt;'&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;});&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;These are the results of running &lt;code class="language-plaintext highlighter-rouge"&gt;npm run test:e2e&lt;/code&gt; twice in a row. Each time is a single measurement and varies from run to run.&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;Run&lt;/th&gt;
+      &lt;th&gt;&lt;code class="language-plaintext highlighter-rouge"&gt;act&lt;/code&gt;&lt;/th&gt;
+      &lt;th&gt;&lt;code class="language-plaintext highlighter-rouge"&gt;assert&lt;/code&gt;&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;1st&lt;/td&gt;
+      &lt;td&gt;7.81 s, 1 model call&lt;/td&gt;
+      &lt;td&gt;8.23 s, 1 model call&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;2nd&lt;/td&gt;
+      &lt;td&gt;0.252 s, no model call&lt;/td&gt;
+      &lt;td&gt;5.04 s, 1 model call&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;On the second run, &lt;code class="language-plaintext highlighter-rouge"&gt;act&lt;/code&gt; was replayed from the recording without calling the model. &lt;code class="language-plaintext highlighter-rouge"&gt;assert&lt;/code&gt; is executed by the model every time. Note that ACP does not report requests to the model, so e2e counts one round trip with the agent as one model call. This is stated under Limits in &lt;a href="https://e2e.com/docs/subscriptions#use-your-coding-agent"&gt;the documentation&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h2 id="impressions"&gt;Impressions&lt;/h2&gt;
+
+&lt;p&gt;I confirmed that two lines in the config file are enough to have Claude Code run the agent steps.&lt;/p&gt;
+
+  
+</content></entry><entry><title>Scrum Fest Niigata 2026に参加してきました！</title><id>https://two-pack.github.io/2026/05/12/scrum-fest-niigata-2026</id><link href="https://two-pack.github.io/2026/05/12/scrum-fest-niigata-2026.html" /><published>2026-05-12T00:00:00+00:00</published><updated>2026-05-12T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2026/05/12/scrum-fest-niigata-2026.html">&lt;p&gt;&lt;a href="https://productblog.sencorp.co.jp/entry/2026/05/12/103931"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>織田信長がタスクを誤削除した話 — UIのユースケース検証プラグイン「ui-narrative-probe」</title><id>https://two-pack.github.io/2026/03/29/ui-narrative-probe</id><link href="https://two-pack.github.io/2026/03/29/ui-narrative-probe.html" /><published>2026-03-29T00:00:00+00:00</published><updated>2026-03-29T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2026/03/29/ui-narrative-probe.html">&lt;p&gt;&lt;a href="https://qiita.com/two_pack/items/62328b2c083d4d5610f1"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>Claude CodeのHooksでWSL2からWindowsに通知を飛ばす</title><id>https://two-pack.github.io/2026/03/07/claude-code-wsl2-notification</id><link href="https://two-pack.github.io/2026/03/07/claude-code-wsl2-notification.html" /><published>2026-03-07T00:00:00+00:00</published><updated>2026-03-07T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2026/03/07/claude-code-wsl2-notification.html">&lt;p&gt;&lt;a href="https://qiita.com/two_pack/items/addeb1b0f07c3780a755"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>Hello World あたたたた Delphi編</title><id>https://two-pack.github.io/2025/12/21/hello-world-delphi</id><link href="https://two-pack.github.io/2025/12/21/hello-world-delphi.html" /><published>2025-12-21T00:00:00+00:00</published><updated>2025-12-21T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/12/21/hello-world-delphi.html">&lt;p&gt;&lt;a href="https://qiita.com/two_pack/items/671763a53567218b74d9"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>Hello World あたたたた N88-BASIC編</title><id>https://two-pack.github.io/2025/12/16/hello-world-n88-basic</id><link href="https://two-pack.github.io/2025/12/16/hello-world-n88-basic.html" /><published>2025-12-16T00:00:00+00:00</published><updated>2025-12-16T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/12/16/hello-world-n88-basic.html">&lt;p&gt;&lt;a href="https://qiita.com/two_pack/items/b755d98d4747808af34b"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>Hello World あたたたた 14日目 Solidity編</title><id>https://two-pack.github.io/2025/12/14/hello-world-solidity</id><link href="https://two-pack.github.io/2025/12/14/hello-world-solidity.html" /><published>2025-12-14T00:00:00+00:00</published><updated>2025-12-14T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/12/14/hello-world-solidity.html">&lt;p&gt;&lt;a href="https://qiita.com/two_pack/items/ad5e3567b64d412d76cd"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>QAも仕様検討から参加！とあるプロジェクトに見る弊社のQA活動</title><id>https://two-pack.github.io/2025/12/09/qa-specification-participation</id><link href="https://two-pack.github.io/2025/12/09/qa-specification-participation.html" /><published>2025-12-09T00:00:00+00:00</published><updated>2025-12-09T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/12/09/qa-specification-participation.html">&lt;p&gt;&lt;a href="https://productblog.sencorp.co.jp/entry/2025/12/09/091919"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>KomeKaigi 2025に参加してきました！</title><id>https://two-pack.github.io/2025/11/06/komekaigi-2025</id><link href="https://two-pack.github.io/2025/11/06/komekaigi-2025.html" /><published>2025-11-06T00:00:00+00:00</published><updated>2025-11-06T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/11/06/komekaigi-2025.html">&lt;p&gt;&lt;a href="https://productblog.sencorp.co.jp/entry/2025/11/06/182937"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry><entry><title>JaSST'25 Niigataに参加してきました！</title><id>https://two-pack.github.io/2025/09/17/jasst25-niigata</id><link href="https://two-pack.github.io/2025/09/17/jasst25-niigata.html" /><published>2025-09-17T00:00:00+00:00</published><updated>2025-09-17T00:00:00+00:00</updated><content type="html" xml:base="https://two-pack.github.io/2025/09/17/jasst25-niigata.html">&lt;p&gt;&lt;a href="https://productblog.sencorp.co.jp/entry/2025/09/17/135503"&gt;元記事を読む&lt;/a&gt;&lt;/p&gt;</content></entry></feed>

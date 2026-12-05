@@ -20,7 +20,9 @@ GitHub Pages で公開する個人サイトです。静的ファイルは Python
 │   └── check.py           # サイト検証
 ├── public/                # GitHub Pages に配信する生成済みファイル
 └── .github/
-    └── workflows/         # CI と GitHub Pages への配信
+    └── workflows/
+        ├── site.yml       # CI と GitHub Pages への配信
+        └── promotion.yml  # main への PR の送信元を確認
 ```
 
 ## ローカルで生成・確認する
@@ -35,4 +37,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ## CI と公開
 
-CI はサイトの生成結果と内部リンクを検証します。GitHub Actions が `main` の `public/` を GitHub Pages に配信します。
+CI は `staging` への変更を含め、サイトの生成結果と内部リンクを検証します。GitHub Actions が `main` の `public/` を GitHub Pages に配信します。

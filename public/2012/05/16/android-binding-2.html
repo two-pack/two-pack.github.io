@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>android-bindingを使ってみる その2 | Step by Step</title>
+  <link rel="canonical" href="https://two-pack.github.io/2012/05/16/android-binding-2.html">
+  <meta property="og:title" content="android-bindingを使ってみる その2">
+  <meta property="og:url" content="https://two-pack.github.io/2012/05/16/android-binding-2.html">
+  <meta property="og:site_name" content="Step by Step">
+  <link rel="stylesheet" href="/assets/main.css">
+  <link rel="alternate" type="application/atom+xml" href="/feed.xml" title="Step by Step">
+</head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Step by Step</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/about/">About</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+<article class="post h-entry">
+  <header class="post-header">
+    <h1 class="post-title p-name">android-bindingを使ってみる その2</h1>
+    <p class="post-meta"><time datetime="2012-05-16T21:50:00+00:00">May 16, 2012</time> • ソフトウェア開発にまつわる話</p>
+  </header>
+  <div class="post-content e-content">
+    android-bindingの続きです。<br />
+<a href="https://bitbucket.org/twopack/android-binding-sample/changeset/bb43ab2cba02" target="_blank">前回のソース</a>にアクティビティの開始を追加しました。<br />
+ポイントは以下です。それぞれソースのリンクも併記します。<br />
+<ol>
+<li>ViewModelのJUnitでテストできる状態を維持する。<br /><a href="https://bitbucket.org/twopack/android-binding-sample/changeset/6cf2bd843f36">https://bitbucket.org/twopack/android-binding-sample/changeset/6cf2bd843f36</a></li>
+<li>アクティビティの開始をテストする。<br /><a href="https://bitbucket.org/twopack/android-binding-sample/changeset/c44ee14f5722">https://bitbucket.org/twopack/android-binding-sample/changeset/c44ee14f5722</a></li>
+</ol>
+<br />
+<h3>
+
+
+
+1. ViewModelのJUnitでテストできる状態を維持する。</h3>
+android-bindingのサンプルである<a href="http://code.google.com/p/android-binding/wiki/MarkupDemo" target="_blank">MarkupDemo</a>では、リストビューの項目をクリックした際にインテントを発行してアクティビティを開始するコードがあります。<br />
+リストビューの項目をクリックした際の処理は、Commandクラスを使用したバインドによって行われます。<br />
+<br />
+layoutの中でバインドできる属性については、以下のページで記載されています。<br />
+http://code.google.com/p/android-binding/wiki/BindingSyntax<br />
+<div>
+<br /></div>
+<br />
+<pre class="prettyprint">// ”onClickItem”は、layoutのbinding:onItemClickedで定義したもの。
+public final Command onClickItem = new Command() {
+
+        @Override
+        public void Invoke(final View view, final Object... args) {
+            // ここにクリック時の処理
+        };
+};
+</pre>
+<br />
+ここで単純にインテントを発行すると、Androidの中のものを動かさないといけなくなるため、JUnitでの（エミュレータを使用しない）テストができません。<br />
+そこで、実際のインテント発行はアクティビティ側で実装し、アクティビティで実装したメソッドをViewModelに登録して呼び出すようにしました。<br />
+ViewModelとしては、登録されたメソッドの呼び出しまでは責務となるため、JUnitでテストが可能です。<br />
+<br />
+<h3>
+
+
+
+２. アクティビティの開始をテストする。</h3>
+ViewModelはメソッドの呼び出しまでを責務としたため、アクティビティ側の実装としてインテント発行のテストが必要になります。<br />
+こちらはエミュレータでテストすると割り切って実装することにしました。<br />
+以下を参考にしました。<br />
+<ul>
+<li><a href="http://bit.ly/wpSQHd" target="_blank">Androidアプリを“超”魅力的にする3種類のUIテスト</a></li>
+</ul>
+<div>
+AndroidのテストクラスはJUnit3をベースにしています。今回の実装でテストコードをJUnit4で書いていたので、プロジェクト自体を別としました。<br />
+<br />
+やはり、エミュレータにインストールしてテストすることになるので時間がかかるのが難です。以下を使うなどしてもう一工夫したいところです。<br />
+<br />
+<ul>
+<li><a href="http://bit.ly/J8HkYK" target="_blank">Robolectric: Unit Test your Android Application</a></li>
+</ul>
+<div>
+<br /></div>
+</div>
+  
+
+
+  </div>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Step by Step</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Step by Step</li><li><a class="u-email" href="mailto:twopackas@gmail.com">twopackas@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/two-pack"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">two-pack</span></a></li><li><a href="https://www.twitter.com/two_pack"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#twitter"></use></svg> <span class="username">two_pack</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+</html>

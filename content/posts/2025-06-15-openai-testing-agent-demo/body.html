@@ -1,0 +1,62 @@
+    <h1 id="はじめに">はじめに</h1>
+<p><a href="https://github.com/openai/openai-testing-agent-demo">Testing Agent Demo</a>
+Open AIの <a href="https://platform.openai.com/docs/models/computer-use-preview">Computer-Using Agent (CUA) モデル</a> を使ったデモ。
+触ってみようと思った結果、Tier3以上でないとそもそもモデルが使えないことが分かって終了！でしたが、ちょっと見たことのメモ。</p>
+
+<h1 id="とりあえずreadme通りやってみる">とりあえずREADME通りやってみる</h1>
+
+<p>サクッと行くと思いましたが、</p>
+<ul>
+  <li>Windows 11</li>
+  <li>Ubuntu 24.04.1 on WSL2</li>
+</ul>
+
+<p>という環境のせいもあってか、以下のあたりがうまくいきませんでした。（深追いせず）</p>
+
+<ul>
+  <li>sample-test-appがそもそも動かずエラーになる。</li>
+  <li>cua-serverでPlaywrightを動かす際に、ディスプレイ無いよエラーになる。
+    <ul>
+      <li>これはヘッドレスにするようにコードを変えれば動いた。</li>
+    </ul>
+  </li>
+  <li>cua-serverは.envを見てくれない。</li>
+</ul>
+
+<p>とはいえ、起動すると以下の感じでテストケースを自然言語で入力する画面が表示されます。
+<img src="/assets/2025-06-15-demo-screenshot-01.png" alt="テストケースの入力画面" /></p>
+
+<p><strong>Variables</strong> は、URLなどを設定する画面です。
+<img src="/assets/2025-06-15-demo-screenshot-02.png" alt="設定画面" /></p>
+
+<p><strong>Submib</strong> すると、テストケースを解釈してテスト手順を作成、それを実行していきます。
+<img src="/assets/2025-06-15-demo-screenshot-03.png" alt="テスト実行画面" /></p>
+
+<p>前述の通り、サンプルアプリが動かなかったこともあり、テストは動いていません。
+別のサンプルアプリでもやってみましたが、今度はモデルのエラーになっていて、これはOpenAIの課金が足りずTier3になっていないので、そもそもCUAのモデルが使える状態じゃなかったという落ちでした。
+<img src="/assets/2025-06-15-model-error.png" alt="モデルエラー" /></p>
+
+<h1 id="実装について">実装について</h1>
+
+<p>動かないのでちょっと実装を見ていた際のメモ。</p>
+
+<h2 id="プロンプト">プロンプト</h2>
+
+<p><a href="https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/lib/constants.ts">https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/lib/constants.ts</a></p>
+
+<p>ここにプロンプトがあります。
+テストケースをテストステップに解釈しなおすプロンプトと、テストステップをCUAに食わせてテストを実行するプロンプトです。
+なるほど、こんな感じでステップに落とすといいのかと思って、Geminiに同じ間でスクリーンショットと合わせて投げてみたらいい感じでした。</p>
+
+<h2 id="playwrightの操作">Playwrightの操作</h2>
+
+<p><a href="https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/handlers/cua-loop-handler.ts">https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/handlers/cua-loop-handler.ts</a>
+<a href="https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/handlers/action-handler.ts">https://github.com/openai/openai-testing-agent-demo/blob/main/cua-server/src/handlers/action-handler.ts</a></p>
+
+<p>この辺で行ってるようで、スクリーンショットを取ってテストステップを繰り返し確認しながら動かしているようです。</p>
+
+<h1 id="というわけで">というわけで</h1>
+
+<p>追加課金したらCUA modelを試してみたいですが、参考にしたプロンプトと <a href="https://github.com/autifyhq/aethr">Aether</a> との組み合わせもやってみたいところ。</p>
+
+  

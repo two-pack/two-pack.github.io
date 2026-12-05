@@ -1,0 +1,23 @@
+    ちょっとずつでも調べたり試したことを残していこう、ということで始めようと思います。<br />
+<br />
+Ubuntu 11.10(Oneiric Ocelot)では、Jenkinsがデフォルトのリポジトリから入れれます。<br />
+<blockquote class="tr_bq">   <span><span style="background-color: #f3f3f3;"></span></span><span style="background-color: white;">$ sudo apt-get install jenkins</span><br />
+</blockquote>ブラウザーからhttp://localhost:8080にアクセスすれば、もうJenkins！・・・と思ったら404。<br />
+起動のコマンドは/etc/init/jenkins.confに書かれているようです。中で以下のように書かれていました。<br />
+<blockquote class="tr_bq">env JAVA_HOME="/usr/lib/jvm/default-java"<br />
+・・・<br />
+script<br />
+&nbsp;&nbsp;&nbsp; JENKINS_ARGS="--webroot=$JENKINS_RUN/war --httpPort=$HTTP_PORT --ajp13Port=$AJP_PORT"<br />
+&nbsp;&nbsp;&nbsp; exec daemon --name=jenkins --inherit --output=$JENKINS_LOG/jenkins.log --user=$USER \<br />
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -- $JAVA_HOME/java $JAVA_OPTS -jar $JENKINS_ROOT/jenkins.war $JENKINS_ARGS \<br />
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; --preferredClassLoader=java.net.URLClassLoader<br />
+end script</blockquote>JAVA_HOMEに設定されているフォルダがUbuntu 11.10のデフォルトでは無いようです。<br />
+open-jdkが入っていますが、他のも入れて切り替えるようにしないとできないのかもです。<br />
+いずれにしても、これが原因で実行できていなかったようなので、以下のように直したら動きました。<br />
+<blockquote class="tr_bq">script<br />
+&nbsp;&nbsp;&nbsp; JENKINS_ARGS="--webroot=$JENKINS_RUN/war --httpPort=$HTTP_PORT --ajp13Port=$AJP_PORT"<br />
+&nbsp;&nbsp;&nbsp; exec daemon --name=jenkins --inherit --output=$JENKINS_LOG/jenkins.log --user=$USER \<br />
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -- /usr/bin/java $JAVA_OPTS -jar $JENKINS_ROOT/jenkins.war $JENKINS_ARGS \<br />
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; --preferredClassLoader=java.net.URLClassLoader<br />
+end script </blockquote>
+  

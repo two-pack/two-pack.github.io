@@ -1,0 +1,140 @@
+    <blockquote>
+  <p>日本語版はこちらをご覧ください: <a href="https://qiita.com/two_pack/items/71b27f8d66c78bebe56d">e2e 0.23でエージェントステップをACP経由でClaude Codeに実行させる</a></p>
+
+  <p>(A Japanese version of this article is available on Qiita at the link above.)</p>
+</blockquote>
+
+<blockquote>
+  <p>I wrote this article together with Claude Code. Everything here was checked as of November 8, 2026.</p>
+</blockquote>
+
+<p><a href="https://github.com/tester-army/e2e">e2e</a> is an E2E testing tool that lets an agent operate and check your screen. <code class="language-plaintext highlighter-rouge">agent.act</code> performs an action written in natural language, and <code class="language-plaintext highlighter-rouge">agent.assert</code> checks the state of the screen. I call these two “agent steps” below.</p>
+
+<p>e2e 0.23 (released on November 5, 2026) can now run agent steps through Claude Code, using your own Claude login. e2e talks to Claude Code over ACP. I gave it a try.</p>
+
+<blockquote>
+  <p><strong>Note on terms of use</strong></p>
+
+  <p>This article follows the procedure described on <a href="https://e2e.com/docs/subscriptions#use-your-coding-agent">the e2e site</a> and reports what happened. Anthropic’s <a href="https://code.claude.com/docs/en/legal-and-compliance">Legal and compliance</a> page says that third-party developers may not build claude.ai login into their own apps, or send requests on a user’s behalf with their subscription credentials. It also says that this does not stop users from signing in to an unmodified Claude Code with their own subscription. Please read the terms yourself and use the feature in compliance with them.</p>
+</blockquote>
+
+<p>The repository I used for the trial is public:</p>
+
+<p><a href="https://github.com/two-pack/e2e-0.23-trial">https://github.com/two-pack/e2e-0.23-trial</a></p>
+
+<h2 id="what-is-acp">What is ACP?</h2>
+
+<p>ACP stands for Agent Client Protocol, a common protocol for communication between a client such as an editor and a coding agent. The specification is published at <a href="https://agentclientprotocol.com">agentclientprotocol.com</a>. Here, e2e acts as the ACP client and drives Claude Code through an adapter.</p>
+
+<p>The adapter, <code class="language-plaintext highlighter-rouge">@agentclientprotocol/claude-agent-acp</code>, is published by Zed Industries. It runs on Anthropic’s official Claude Agent SDK, and e2e’s documentation also introduces it as <a href="https://e2e.com/docs/subscriptions#use-your-coding-agent">Zed’s adapter</a>.</p>
+
+<p>According to the <a href="https://e2e.com/blog/e2e-0-23">release post</a>, e2e can also drive Codex with <code class="language-plaintext highlighter-rouge">codex()</code> and any other ACP agent with <code class="language-plaintext highlighter-rouge">acp({ command, args })</code>. In this article I only try Claude Code.</p>
+
+<h2 id="environment">Environment</h2>
+
+<ul>
+  <li>Windows 11</li>
+  <li>WSL2 (Ubuntu 24.04 LTS)</li>
+  <li>Node.js 24.22.2</li>
+  <li>e2e 0.23.0</li>
+  <li>@e2e-dev/acp 0.1.1</li>
+  <li>@agentclientprotocol/claude-agent-acp 0.101.0</li>
+</ul>
+
+<p>The Claude Code that the adapter ran was version 2.1.318, which is bundled with the Agent SDK the adapter uses.</p>
+
+<h2 id="setup">Setup</h2>
+
+<p>First, install two packages. The first handles ACP on the e2e side, and the second is the adapter for Claude Code.</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npm install -D @e2e-dev/acp @agentclientprotocol/claude-agent-acp
+</code></pre></div></div>
+
+<p>In <code class="language-plaintext highlighter-rouge">e2e.config.ts</code>, add the <code class="language-plaintext highlighter-rouge">claudeCode</code> import and one <code class="language-plaintext highlighter-rouge">agents</code> line.</p>
+
+<div class="language-ts highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="kd">type</span> <span class="p">{</span> <span class="nx">E2EConfig</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">e2e</span><span class="dl">'</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{</span> <span class="nx">claudeCode</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@e2e-dev/acp</span><span class="dl">'</span><span class="p">;</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="p">{</span>
+  <span class="c1">// targets omitted</span>
+  <span class="na">agents</span><span class="p">:</span> <span class="p">{</span> <span class="na">default</span><span class="p">:</span> <span class="p">{</span> <span class="na">executor</span><span class="p">:</span> <span class="nx">claudeCode</span><span class="p">({</span> <span class="na">model</span><span class="p">:</span> <span class="dl">'</span><span class="s1">sonnet</span><span class="dl">'</span> <span class="p">})</span> <span class="p">}</span> <span class="p">},</span>
+<span class="p">}</span> <span class="nx">satisfies</span> <span class="nx">E2EConfig</span><span class="p">;</span>
+</code></pre></div></div>
+
+<p>The app under test is the todo app in the <code class="language-plaintext highlighter-rouge">app/</code> directory of the repository. I configured <code class="language-plaintext highlighter-rouge">targets</code> so that e2e starts it with <code class="language-plaintext highlighter-rouge">node app/server.js</code>.</p>
+
+<p>For authentication, either sign in with <code class="language-plaintext highlighter-rouge">claude</code> or set the environment variable <code class="language-plaintext highlighter-rouge">ANTHROPIC_API_KEY</code>, as <a href="https://e2e.com/docs/subscriptions#use-your-coding-agent">the e2e documentation</a> says. I only signed in with <code class="language-plaintext highlighter-rouge">claude</code> and did not set <code class="language-plaintext highlighter-rouge">ANTHROPIC_API_KEY</code>. If you are not signed in, e2e stops with “the agent is not signed in”.</p>
+
+<h3 id="tools-claude-code-can-use">Tools Claude Code can use</h3>
+
+<p>e2e does not let Claude Code use its own tools. Tools such as Bash and file read/write are disabled, and your local user settings, project settings, and other MCP servers are not loaded. The only tools available are the step tools that e2e provides. They include tools for inspecting and operating the screen, and <code class="language-plaintext highlighter-rouge">complete_step</code>, which returns the result of the step.</p>
+
+<p>The reason is that if Claude Code operated with its own tools, e2e could not record those operations, and so could not replay them later. The explanation is in <a href="https://e2e.com/docs/subscriptions#what-the-agent-can-use">What the agent can use</a> in the documentation. If Claude Code runs one of its own tools without permission, that step fails with <code class="language-plaintext highlighter-rouge">POLICY_DENIED</code>.</p>
+
+<h2 id="checking-that-it-works">Checking that it works</h2>
+
+<p><code class="language-plaintext highlighter-rouge">npx e2e doctor --check-model</code> is a command that diagnoses the e2e environment. It checked Node.js, the config file, and the browser, but the model line was shown as <code class="language-plaintext highlighter-rouge">?</code>.</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>? model: [default] executor "claude-code" brings its own agent, which doctor does not check
+</code></pre></div></div>
+
+<p>Claude Code calls the model with its own login and does not use e2e’s model settings, so <code class="language-plaintext highlighter-rouge">doctor</code> does not check this line. To find out whether the login works, I ran a single agent step: a test with only <code class="language-plaintext highlighter-rouge">agent.assert</code>.</p>
+
+<div class="language-ts highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">test</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">'</span><span class="s1">@e2e-dev/web</span><span class="dl">'</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="dl">'</span><span class="s1">agent sees the todo form</span><span class="dl">'</span><span class="p">,</span> <span class="k">async</span> <span class="p">({</span> <span class="nx">app</span><span class="p">,</span> <span class="nx">agent</span> <span class="p">})</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">await</span> <span class="nx">app</span><span class="p">.</span><span class="nx">open</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">);</span>
+  <span class="k">await</span> <span class="nx">agent</span><span class="p">.</span><span class="nx">assert</span><span class="p">(</span><span class="dl">'</span><span class="s1">a todo form with a "New todo" input and an Add button is shown</span><span class="dl">'</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<p>Here is an excerpt of the output.</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>✓ agent sees the todo form &gt; agent.assert "a todo form with a "New todo" input and an Add button is shown" 5.35s · 1 model call
+AI  24.7k tokens · 84% cached · $0.0200 · 1 model calls · @agentclientprotocol/claude-agent-acp/sonnet
+</code></pre></div></div>
+
+<p>The last line shows the adapter and the model. The model was called once, and the step passed.</p>
+
+<h2 id="replaying-act">Replaying act</h2>
+
+<p>e2e records the actions of <code class="language-plaintext highlighter-rouge">agent.act</code> and <a href="https://e2e.com/docs/cache">replays them from the recording</a> on the next run. I checked whether this works the same way over ACP, with a test that puts an <code class="language-plaintext highlighter-rouge">agent.assert</code> after an <code class="language-plaintext highlighter-rouge">agent.act</code>. When the <code class="language-plaintext highlighter-rouge">agent.assert</code> passes, the recording of the <code class="language-plaintext highlighter-rouge">act</code> is saved.</p>
+
+<div class="language-ts highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nx">test</span><span class="p">(</span><span class="dl">'</span><span class="s1">adds a todo</span><span class="dl">'</span><span class="p">,</span> <span class="k">async</span> <span class="p">({</span> <span class="nx">app</span><span class="p">,</span> <span class="nx">agent</span> <span class="p">})</span> <span class="o">=&gt;</span> <span class="p">{</span>
+  <span class="k">await</span> <span class="nx">app</span><span class="p">.</span><span class="nx">open</span><span class="p">(</span><span class="dl">'</span><span class="s1">/</span><span class="dl">'</span><span class="p">);</span>
+  <span class="k">await</span> <span class="nx">agent</span><span class="p">.</span><span class="nx">act</span><span class="p">(</span><span class="dl">'</span><span class="s1">add a todo named {title}</span><span class="dl">'</span><span class="p">,</span> <span class="p">{</span> <span class="na">params</span><span class="p">:</span> <span class="p">{</span> <span class="na">title</span><span class="p">:</span> <span class="dl">'</span><span class="s1">Buy milk</span><span class="dl">'</span> <span class="p">}</span> <span class="p">});</span>
+  <span class="k">await</span> <span class="nx">agent</span><span class="p">.</span><span class="nx">assert</span><span class="p">(</span><span class="dl">'</span><span class="s1">"Buy milk" is listed and the count shows "1 todo"</span><span class="dl">'</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div></div>
+
+<p>These are the results of running <code class="language-plaintext highlighter-rouge">npm run test:e2e</code> twice in a row. Each time is a single measurement and varies from run to run.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Run</th>
+      <th><code class="language-plaintext highlighter-rouge">act</code></th>
+      <th><code class="language-plaintext highlighter-rouge">assert</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1st</td>
+      <td>7.81 s, 1 model call</td>
+      <td>8.23 s, 1 model call</td>
+    </tr>
+    <tr>
+      <td>2nd</td>
+      <td>0.252 s, no model call</td>
+      <td>5.04 s, 1 model call</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>On the second run, <code class="language-plaintext highlighter-rouge">act</code> was replayed from the recording without calling the model. <code class="language-plaintext highlighter-rouge">assert</code> is executed by the model every time. Note that ACP does not report requests to the model, so e2e counts one round trip with the agent as one model call. This is stated under Limits in <a href="https://e2e.com/docs/subscriptions#use-your-coding-agent">the documentation</a>.</p>
+
+<h2 id="impressions">Impressions</h2>
+
+<p>I confirmed that two lines in the config file are enough to have Claude Code run the agent steps.</p>
+
+  
