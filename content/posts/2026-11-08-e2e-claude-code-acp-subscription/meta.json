@@ -1,5 +1,7 @@
 {
   "title": "Running e2e 0.23 agent steps through Claude Code over ACP",
   "date": "2026-11-08",
-  "path": "/2026/11/08/e2e-claude-code-acp-subscription.html"
+  "path": "/2026/11/08/e2e-claude-code-acp-subscription.html",
+  "language": "en",
+  "description": "e2e 0.23 can now run agent steps through Claude Code, using your own Claude login. e2e talks to Claude Code over ACP. I gave it a try."
 }

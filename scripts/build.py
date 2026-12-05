@@ -4,7 +4,7 @@ import json
 import re
 import shutil
 from datetime import date, datetime
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from string import Template
 from tempfile import TemporaryDirectory
@@ -64,11 +64,18 @@ def write_file(root, path, content):
         stream.write(content)
 
 
-def layout(title, path, content):
+def summary(html, limit=120):
+    text = re.sub(r"(?is)<(script|style|pre)\b.*?</\1>", " ", html)
+    text = " ".join(unescape(re.sub(r"<[^>]+>", " ", text)).split())
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
+def layout(title, path, content, description=None, og_type="website", language=None):
     site_title = SITE["title"]
     page_title = site_title if path == "/" else f"{title} | {site_title}"
     return render(
-        "layout", content=content, language=escape(SITE["language"]),
+        "layout", content=content, language=escape(language or SITE["language"]),
+        description=escape(description or SITE["description"]), og_type=og_type,
         site_title=escape(site_title), title=escape(title), page_title=escape(page_title),
         canonical=escape(SITE["origin"] + quote(path)), email=escape(SITE["email"]),
         author=escape(SITE["author"]),
@@ -163,8 +170,14 @@ def build(destination):
                 target=escape(entry["redirect_to"]),
             )
         else:
-            content = article(entry, body) if "day" in entry else body
-            page = layout(entry["title"], entry["path"], content)
+            if "day" in entry:
+                page = layout(
+                    entry["title"], entry["path"], article(entry, body),
+                    description=entry.get("description") or summary(body),
+                    og_type="article", language=entry.get("language"),
+                )
+            else:
+                page = layout(entry["title"], entry["path"], body, language=entry.get("language"))
         write_file(destination, output_path(entry["path"]), page)
 
     home = render("index", years=article_list(posts))

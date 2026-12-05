@@ -26,6 +26,8 @@ GitHub Pages で公開する個人サイトです。静的ファイルは Python
         └── actions.lock   # Actions の依存を固定するロックファイル
 ```
 
+記事の `meta.json` では、省略できる項目として `description`（検索結果などの説明文。省略すると本文の冒頭）と `language`（省略すると `site.json` の値）を指定できます。
+
 ## ローカルで生成・確認する
 
 ```sh
