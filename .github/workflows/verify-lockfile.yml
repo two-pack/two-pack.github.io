@@ -5,7 +5,6 @@ name: verify-lockfile
 
 on:
   push:
-    branches-ignore: [master]
   workflow_dispatch:
 
 permissions:
