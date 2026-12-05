@@ -71,11 +71,33 @@ def layout(title, path, content):
         "layout", content=content, language=escape(SITE["language"]),
         site_title=escape(site_title), title=escape(title), page_title=escape(page_title),
         canonical=escape(SITE["origin"] + quote(path)), email=escape(SITE["email"]),
+        author=escape(SITE["author"]),
     )
 
 
 def display_date(day):
     return f"{MONTHS[day.month - 1]} {day.day}, {day.year}"
+
+
+def external_badge(entry):
+    if "redirect_to" not in entry:
+        return ""
+    host = urlsplit(entry["redirect_to"]).hostname
+    label = "Qiita" if host == "qiita.com" else "External"
+    return f'<span class="post-external">{label} &#8599;</span>'
+
+
+def article_list(posts):
+    years = []
+    for entry, _ in posts:
+        if not years or years[-1][0] != entry["day"].year:
+            years.append((entry["day"].year, []))
+        years[-1][1].append(render(
+            "article-link", title=escape(entry["title"]), path=escape(quote(entry["path"])),
+            iso=entry["day"].isoformat(), month=MONTHS[entry["day"].month - 1],
+            day=entry["day"].day, badge=external_badge(entry),
+        ))
+    return "".join(render("year", year=year, articles="".join(items)) for year, items in years)
 
 
 def article(entry, body):
@@ -145,12 +167,8 @@ def build(destination):
             page = layout(entry["title"], entry["path"], content)
         write_file(destination, output_path(entry["path"]), page)
 
-    links = "".join(
-        render("article-link", title=escape(entry["title"]), path=escape(quote(entry["path"])),
-               display_date=display_date(entry["day"]))
-        for entry, _ in posts
-    )
-    write_file(destination, "index.html", layout(SITE["title"], "/", render("index", articles=links)))
+    home = render("index", years=article_list(posts))
+    write_file(destination, "index.html", layout(SITE["title"], "/", home))
     write_feed(destination, posts)
 
 

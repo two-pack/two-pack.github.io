@@ -1,4 +1,6 @@
-<li>
-  <span class="post-meta">$display_date</span>
-  <h3><a class="post-link" href="$path">$title</a></h3>
+<li class="post-item">
+  <a class="post-card" href="$path">
+    <time class="post-date" datetime="$iso"><span class="post-month">$month</span><span class="post-day">$day</span></time>
+    <span class="post-summary"><span class="post-card-title">$title</span>$badge</span>
+  </a>
 </li>
