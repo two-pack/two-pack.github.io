@@ -21,8 +21,7 @@ GitHub Pages で公開する個人サイトです。静的ファイルは Python
 ├── public/                # GitHub Pages に配信する生成済みファイル
 └── .github/
     └── workflows/
-        ├── site.yml       # CI と GitHub Pages への配信
-        └── promotion.yml  # main への PR の送信元を確認
+        └── site.yml       # CI と GitHub Pages への配信
 ```
 
 ## ローカルで生成・確認する
