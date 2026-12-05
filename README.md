@@ -21,7 +21,9 @@ GitHub Pages で公開する個人サイトです。静的ファイルは Python
 ├── public/                # GitHub Pages に配信する生成済みファイル
 └── .github/
     └── workflows/
-        └── site.yml       # CI と GitHub Pages への配信
+        ├── site.yml       # CI と GitHub Pages への配信
+        ├── verify-lockfile.yml  # actions.lock の検証
+        └── actions.lock   # Actions の依存を固定するロックファイル
 ```
 
 ## ローカルで生成・確認する
@@ -37,3 +39,5 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 ## CI と公開
 
 CI は `staging` への変更を含め、サイトの生成結果と内部リンクを検証します。GitHub Actions が `main` の `public/` を GitHub Pages に配信します。
+
+ワークフローで使う Actions は `.github/workflows/actions.lock` で固定しています。Actions を追加・変更したら `gh actions-lock` でロックファイルを更新します（拡張機能は `gh extension install github/gh-actions-lock`）。
